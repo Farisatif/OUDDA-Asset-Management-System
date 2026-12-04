@@ -100,6 +100,17 @@ Route::middleware('auth')->group(function () {
     Route::delete('/locations/{location}', [LocationController::class, 'destroy'])
         ->middleware('permission:LOCATION_DELETE')->name('locations.destroy');
 
+    Route::get('/users', [UserController::class, 'index'])
+        ->middleware('permission:ACCOUNT_VIEW')->name('users.index');
+    Route::get('/users/create', [UserController::class, 'create'])
+        ->middleware('permission:ACCOUNT_CREATE&ACCOUNTASSIGNROLE')->name('users.create');
+    Route::post('/users', [UserController::class, 'store'])
+        ->middleware('permission:ACCOUNT_CREATE&ACCOUNTASSIGNROLE')->name('users.store');
+    Route::get('/users/{user}/edit', [UserController::class, 'edit'])
+        ->middleware('permission:ACCOUNT_UPDATE')->name('users.edit');
+    Route::put('/users/{user}', [UserController::class, 'update'])
+        ->middleware('permission:ACCOUNT_UPDATE')->name('users.update');
+
     // Additional SRS modules remain protected while their full workflows are completed.
     $pendingModules = [
         'borrowings' => ['الاستعارة والإرجاع', 'BORROWING_VIEW'],
