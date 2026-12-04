@@ -76,4 +76,24 @@ class Asset extends Model
     {
         return $this->hasMany(AssetInventoryItem::class);
     }
+
+    public function borrowingRequests(): HasMany
+    {
+        return $this->hasMany(BorrowingRequest::class);
+    }
+
+    public function borrowingRecords(): HasMany
+    {
+        return $this->hasMany(BorrowingRecord::class);
+    }
+
+    public function maintenanceRequests(): HasMany
+    {
+        return $this->hasMany(MaintenanceRequest::class);
+    }
+
+    public function maintenanceRecords(): HasMany
+    {
+        return $this->hasMany(MaintenanceRecord::class);
+    }
 }
