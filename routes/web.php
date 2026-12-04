@@ -1,12 +1,12 @@
 <?php
 
-use App\\Http\\Controllers\\AssetController;
-use App\\Models\\Asset;
-use App\\Models\\BorrowingRecord;
-use App\\Models\\BorrowingRequest;
-use App\\Models\\MaintenanceRequest;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Route;
+use App\Http\Controllers\AssetController;
+use App\Models\Asset;
+use App\Models\BorrowingRecord;
+use App\Models\BorrowingRequest;
+use App\Models\MaintenanceRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect('/dashboard'));
 
@@ -50,14 +50,20 @@ Route::delete('/assets/{asset}', [AssetController::class, 'destroy']);
 Route::get('/assets/{asset}', [AssetController::class, 'show']);
 
 // Existing module entry points are retained until their workflows are connected.
-Route::view('/locations', 'locations.index');
-Route::view('/locations/create', 'locations.create');
-Route::view('/borrowings', 'borrowings.index');
-Route::view('/borrowings/create', 'borrowings.create');
-Route::view('/maintenance', 'maintenance.index');
-Route::view('/maintenance/create', 'maintenance.create');
-Route::view('/users', 'users.index');
-Route::view('/reports', 'reports.index');
+foreach ([
+    'locations' => 'إدارة المواقع والمستودعات',
+    'locations/create' => 'إضافة موقع',
+    'borrowings' => 'الاستعارة والإرجاع',
+    'borrowings/create' => 'إنشاء طلب استعارة',
+    'maintenance' => 'الصيانة والأعطال',
+    'maintenance/create' => 'تسجيل بلاغ صيانة',
+    'users' => 'إدارة المستخدمين',
+    'reports' => 'التقارير والإحصائيات',
+] as $uri => $label) {
+    Route::get('/'.$uri, function () use ($label) {
+        return view('modules.pending', compact('label'));
+    });
+}
 
 foreach ([
     'categories' => 'إدارة التصنيفات',
