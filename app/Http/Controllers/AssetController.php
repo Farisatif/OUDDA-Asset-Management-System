@@ -63,8 +63,14 @@ class AssetController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'asset_tag' => ['required', 'string', 'max:100', 'unique:assets,asset_tag'],
-            'category_id' => ['required', 'exists:asset_categories,id'],
-            'location_id' => ['nullable', 'exists:asset_locations,id'],
+            'category_id' => [
+                'required',
+                Rule::exists('asset_categories', 'id')->where('status', 'active')->whereNull('deleted_at'),
+            ],
+            'location_id' => [
+                'nullable',
+                Rule::exists('asset_locations', 'id')->where('status', 'active')->whereNull('deleted_at'),
+            ],
             'description' => ['nullable', 'string'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
@@ -81,7 +87,7 @@ class AssetController extends Controller
         $data['created_by'] = Auth::id();
         Asset::create($data);
 
-        return redirect('/assets')->with('success', 'تمت إضافة الأصل بنجاح');
+        return redirect()->route('assets.index')->with('success', 'تمت إضافة الأصل بنجاح.');
     }
 
     public function show(Asset $asset)
@@ -113,8 +119,14 @@ class AssetController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'asset_tag' => ['required', 'string', 'max:100', Rule::unique('assets', 'asset_tag')->ignore($asset->id)],
-            'category_id' => ['required', 'exists:asset_categories,id'],
-            'location_id' => ['nullable', 'exists:asset_locations,id'],
+            'category_id' => [
+                'required',
+                Rule::exists('asset_categories', 'id')->where('status', 'active')->whereNull('deleted_at'),
+            ],
+            'location_id' => [
+                'nullable',
+                Rule::exists('asset_locations', 'id')->where('status', 'active')->whereNull('deleted_at'),
+            ],
             'description' => ['nullable', 'string'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
@@ -130,13 +142,22 @@ class AssetController extends Controller
 
         $asset->update($data);
 
-        return redirect('/assets')->with('success', 'تم تعديل الأصل بنجاح');
+        return redirect()->route('assets.show', $asset)->with('success', 'تم تحديث بيانات الأصل بنجاح.');
     }
 
     public function destroy(Asset $asset)
     {
+        if ($asset->borrowingRequests()->exists()
+            || $asset->borrowingRecords()->exists()
+            || $asset->maintenanceRequests()->exists()
+            || $asset->maintenanceRecords()->exists()
+            || $asset->inspections()->exists()
+            || $asset->history()->exists()) {
+            return back()->with('error', 'لا يمكن حذف أصل مرتبط بسجلات تشغيلية أو تاريخية. استخدم الأرشفة أو إخراج الأصل من الخدمة.');
+        }
+
         $asset->delete();
 
-        return redirect('/assets')->with('success', 'تمت أرشفة الأصل مع الاحتفاظ بسجلاته');
+        return redirect()->route('assets.index')->with('success', 'تمت أرشفة الأصل.');
     }
 }
