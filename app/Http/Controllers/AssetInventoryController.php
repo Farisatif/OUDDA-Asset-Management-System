@@ -124,7 +124,7 @@ class AssetInventoryController extends Controller
             ->paginate(30);
 
         $stats = [
-            'expected' => $inventory->items()->count(),
+            'expected' => $inventory->items()->whereNotNull('asset_id')->count(),
             'found' => $inventory->items()->where('status', 'found')->count(),
             'missing' => $inventory->items()->where('status', 'missing')->count(),
             'discovered' => $inventory->items()->where('status', 'discovered')->count(),
@@ -172,7 +172,12 @@ class AssetInventoryController extends Controller
 
                 $asset = Asset::query()->lockForUpdate()->findOrFail($lockedItem->asset_id);
                 $oldCondition = $asset->condition_status;
-                $asset->update(['condition_status' => $data['condition_status']]);
+                $asset->update([
+                    'condition_status' => $data['condition_status'],
+                    'status' => $data['condition_status'] === 'damaged' && !in_array($asset->status, ['borrowed', 'maintenance', 'retired'], true)
+                        ? 'damaged'
+                        : $asset->status,
+                ]);
 
                 AssetHistory::create([
                     'asset_id' => $asset->id,
@@ -271,7 +276,7 @@ class AssetInventoryController extends Controller
             }
 
             $summary = [
-                'expected' => $locked->items()->where('asset_id', '!=', null)->count(),
+                'expected' => $locked->items()->whereNotNull('asset_id')->count(),
                 'found' => $locked->items()->where('status', 'found')->count(),
                 'missing' => $locked->items()->where('status', 'missing')->count(),
                 'discovered' => $locked->items()->where('status', 'discovered')->count(),
@@ -281,7 +286,7 @@ class AssetInventoryController extends Controller
             $locked->update([
                 'status' => 'completed',
                 'completed_at' => now(),
-                'results' => json_encode($summary, JSON_UNESCAPED_UNICODE),
+                'results' => $summary,
             ]);
 
             ActivityLog::create([
