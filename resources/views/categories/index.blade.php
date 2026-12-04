@@ -54,7 +54,7 @@
                     <td>
                         <div style="display:flex;gap:6px;flex-wrap:wrap">
                             <a class="btn btn-outline" style="padding:6px 9px" href="{{ route('categories.edit', $category) }}">تعديل</a>
-                            @if($category->active_assets_count === 0)
+                            @if((int) $category->active_assets_count === 0)
                                 <form method="POST" action="{{ route('categories.destroy', $category) }}" onsubmit="return confirm('تأكيد حذف التصنيف؟ ستظل السجلات التاريخية محفوظة.');">
                                     @csrf @method('DELETE')
                                     <button class="btn btn-outline" style="padding:6px 9px;color:#a33c44" type="submit">حذف</button>
