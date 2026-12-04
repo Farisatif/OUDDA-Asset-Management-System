@@ -29,6 +29,7 @@
                 <label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="remember" value="1"> تذكرني على هذا الجهاز</label>
                 <button class="button" type="submit">دخول آمن إلى النظام</button>
             </form>
+            <a href="{{ route('password.request') }}" style="display:block;text-align:center;margin-top:15px;color:#168b83;font-size:12px;text-decoration:none">نسيت كلمة المرور؟ استعادة الوصول</a>
         </section>
         <div class="foot">نظام إدارة دورة حياة الأصول والمعدات · OUDDA</div>
     </main>
