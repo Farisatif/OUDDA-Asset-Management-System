@@ -8,6 +8,8 @@ use App\Models\AssetHistory;
 use App\Models\AssetInspection;
 use App\Models\BorrowingRecord;
 use App\Models\BorrowingRequest;
+use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -123,6 +125,13 @@ class BorrowingController extends Controller
             return $created;
         });
 
+        $this->notifyPermissionUsers(
+            'BORROWING_APPROVE',
+            'طلب استعارة جديد',
+            'تم تقديم طلب استعارة جديد ويحتاج إلى المراجعة والاعتماد.',
+            ['borrowing_request_id' => $borrowingRequest->id]
+        );
+
         return redirect()->route('borrowings.index')->with('success', 'تم إرسال طلب الاستعارة إلى جهة الاعتماد.');
     }
 
@@ -189,6 +198,17 @@ class BorrowingController extends Controller
             ]);
         });
 
+        $borrowingRequest->loadMissing('requester');
+        if ($borrowingRequest->requester) {
+            app(NotificationService::class)->send(
+                $borrowingRequest->requester,
+                'تم اعتماد طلب الاستعارة',
+                'تم اعتماد طلب الاستعارة رقم '.$borrowingRequest->id.'.',
+                'borrowing_approved',
+                ['borrowing_request_id' => $borrowingRequest->id]
+            );
+        }
+
         return back()->with('success', 'تم اعتماد طلب الاستعارة.');
     }
 
@@ -231,6 +251,17 @@ class BorrowingController extends Controller
                 'created_at' => now(),
             ]);
         });
+
+        $borrowingRequest->loadMissing('requester');
+        if ($borrowingRequest->requester) {
+            app(NotificationService::class)->send(
+                $borrowingRequest->requester,
+                'تم رفض طلب الاستعارة',
+                'تم رفض طلب الاستعارة رقم '.$borrowingRequest->id.'؛ راجع سبب الرفض المسجل في النظام.',
+                'borrowing_rejected',
+                ['borrowing_request_id' => $borrowingRequest->id]
+            );
+        }
 
         return back()->with('success', 'تم رفض طلب الاستعارة وتسجيل السبب.');
     }
@@ -309,6 +340,17 @@ class BorrowingController extends Controller
             ]);
         });
 
+        $borrowingRequest->loadMissing('requester');
+        if ($borrowingRequest->requester) {
+            app(NotificationService::class)->send(
+                $borrowingRequest->requester,
+                'تم تسليم الأصل',
+                'تم تسجيل تسليم الأصل ضمن طلب الاستعارة رقم '.$borrowingRequest->id.'.',
+                'borrowing_issued',
+                ['borrowing_request_id' => $borrowingRequest->id]
+            );
+        }
+
         return back()->with('success', 'تم تسجيل التسليم وتحديث حالة الأصل.');
     }
 
@@ -381,6 +423,26 @@ class BorrowingController extends Controller
             ]);
         });
 
+        $borrower = User::query()->find($borrowingRecord->borrower_id);
+        if ($borrower) {
+            app(NotificationService::class)->send(
+                $borrower,
+                'تم تسجيل إرجاع الأصل',
+                'تم تسجيل إرجاع الأصل في عملية الاستعارة رقم '.$borrowingRecord->id.'.',
+                'borrowing_returned',
+                ['borrowing_record_id' => $borrowingRecord->id]
+            );
+        }
+
         return back()->with('success', 'تم تسجيل الإرجاع والفحص وتحديث حالة الأصل.');
+    }
+    private function notifyPermissionUsers(string $permission, string $title, string $message, array $data = []): void
+    {
+        $recipients = User::query()
+            ->where('account_status', 'active')
+            ->get()
+            ->filter(fn (User $user) => $user->hasPermission($permission));
+
+        app(NotificationService::class)->sendToUsers($recipients, $title, $message, 'borrowing_request', $data);
     }
 }
