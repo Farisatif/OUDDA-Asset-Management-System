@@ -9,6 +9,13 @@
     <a href="{{ url('/assets/create') }}" class="btn btn-primary">＋ إضافة أصل جديد</a>
 </div>
 
+@if(session('success'))
+    <div class="card" style="border-right:4px solid #168b83;margin-bottom:14px;color:#176b5e">{{ session('success') }}</div>
+@endif
+@if(session('error'))
+    <div class="card" style="border-right:4px solid #bd4d54;margin-bottom:14px;color:#a33c44">{{ session('error') }}</div>
+@endif
+
 <section class="card">
     <form method="GET" action="{{ url('/assets') }}" class="toolbar">
         <div class="toolbar-filters">
