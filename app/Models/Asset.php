@@ -61,6 +61,11 @@ class Asset extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function retiredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'retired_by');
+    }
+
     public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');
