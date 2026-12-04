@@ -1,62 +1,76 @@
-
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AssetController;
+use App\\Http\\Controllers\\AssetController;
+use App\\Models\\Asset;
+use App\\Models\\BorrowingRecord;
+use App\\Models\\BorrowingRequest;
+use App\\Models\\MaintenanceRequest;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Route;
 
-Route::get('/', function () {
-    return redirect('/dashboard');
-});
+Route::get('/', fn () => redirect('/dashboard'));
 
 Route::get('/dashboard', function () {
-    return view('dashboard.index');
+    $assetTotal = Asset::count();
+    $assetAvailable = Asset::where('status', 'available')->count();
+    $assetBorrowed = Asset::where('status', 'borrowed')->count();
+    $assetMaintenance = Asset::where('status', 'maintenance')->count();
+    $assetDamaged = Asset::where('status', 'damaged')->count();
+
+    $pendingBorrowings = BorrowingRequest::where('status', 'pending')->count();
+    $activeBorrowings = BorrowingRecord::whereIn('status', ['active', 'overdue'])->count();
+    $overdueBorrowings = BorrowingRecord::where('status', 'overdue')->count();
+    $openMaintenance = MaintenanceRequest::whereNotIn('status', ['completed', 'cancelled'])->count();
+
+    $recentActivities = DB::table('activity_logs')
+        ->orderByDesc('created_at')
+        ->limit(7)
+        ->get();
+
+    return view('dashboard.index', compact(
+        'assetTotal',
+        'assetAvailable',
+        'assetBorrowed',
+        'assetMaintenance',
+        'assetDamaged',
+        'pendingBorrowings',
+        'activeBorrowings',
+        'overdueBorrowings',
+        'openMaintenance',
+        'recentActivities'
+    ));
 });
 
-// Assets
 Route::get('/assets', [AssetController::class, 'index']);
 Route::get('/assets/create', [AssetController::class, 'create']);
 Route::post('/assets', [AssetController::class, 'store']);
 Route::get('/assets/{asset}/edit', [AssetController::class, 'edit']);
 Route::put('/assets/{asset}', [AssetController::class, 'update']);
 Route::delete('/assets/{asset}', [AssetController::class, 'destroy']);
+Route::get('/assets/{asset}', [AssetController::class, 'show']);
 
-Route::get('/assets/show', function () {
-    return view('assets.show');
-});
+// Existing module entry points are retained until their workflows are connected.
+Route::view('/locations', 'locations.index');
+Route::view('/locations/create', 'locations.create');
+Route::view('/borrowings', 'borrowings.index');
+Route::view('/borrowings/create', 'borrowings.create');
+Route::view('/maintenance', 'maintenance.index');
+Route::view('/maintenance/create', 'maintenance.create');
+Route::view('/users', 'users.index');
+Route::view('/reports', 'reports.index');
 
-// Locations
-Route::get('/locations', function () {
-    return view('locations.index');
-});
-
-Route::get('/locations/create', function () {
-    return view('locations.create');
-});
-
-// Borrowings
-Route::get('/borrowings', function () {
-    return view('borrowings.index');
-});
-
-Route::get('/borrowings/create', function () {
-    return view('borrowings.create');
-});
-
-// Maintenance
-Route::get('/maintenance', function () {
-    return view('maintenance.index');
-});
-
-Route::get('/maintenance/create', function () {
-    return view('maintenance.create');
-});
-
-// Users
-Route::get('/users', function () {
-    return view('users.index');
-});
-
-// Reports
-Route::get('/reports', function () {
-    return view('reports.index');
-});
+foreach ([
+    'categories' => 'إدارة التصنيفات',
+    'inventories' => 'الجرد والتحقق',
+    'qr' => 'إدارة رموز QR',
+    'inspections' => 'الفحص والحالة التشغيلية',
+    'history' => 'سجل دورة حياة الأصول',
+    'roles' => 'الأدوار والصلاحيات',
+    'notifications' => 'الإشعارات والتنبيهات',
+    'audit' => 'سجل الأنشطة والتدقيق',
+    'settings' => 'إعدادات النظام',
+] as $uri => $label) {
+    Route::get('/'.$uri, function () use ($label) {
+        return view('modules.pending', compact('label'));
+    });
+}
