@@ -3,6 +3,7 @@
 use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetInventoryController;
+use App\Http\Controllers\AssetInspectionController;
 use App\Http\Controllers\BorrowingController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -107,6 +108,13 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::delete('/locations/{location}', [LocationController::class, 'destroy'])
         ->middleware('permission:LOCATION_DELETE')->name('locations.destroy');
 
+    Route::get('/inspections', [AssetInspectionController::class, 'index'])
+        ->middleware('permission:INSPECTION_VIEW')->name('inspections.index');
+    Route::get('/inspections/create', [AssetInspectionController::class, 'create'])
+        ->middleware('permission:INSPECTION_CREATE')->name('inspections.create');
+    Route::post('/inspections', [AssetInspectionController::class, 'store'])
+        ->middleware('permission:INSPECTION_CREATE')->name('inspections.store');
+
     Route::get('/inventories', [AssetInventoryController::class, 'index'])
         ->middleware('permission:ASSET_VIEW')->name('inventories.index');
     Route::get('/inventories/create', [AssetInventoryController::class, 'create'])
@@ -176,7 +184,6 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     $pendingModules = [
         'reports' => ['التقارير والإحصائيات', 'REPORTASSETVIEW'],
         'qr' => ['إدارة رموز QR', 'QR_VIEW'],
-        'inspections' => ['الفحص والحالة التشغيلية', 'INSPECTION_VIEW'],
         'history' => ['سجل دورة حياة الأصول', 'HISTORY_VIEW'],
         'notifications' => ['الإشعارات والتنبيهات', 'NOTIFICATION_VIEW'],
         'audit' => ['سجل الأنشطة والتدقيق', 'AUDITLOGVIEW'],
