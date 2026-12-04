@@ -46,11 +46,20 @@ class MaintenanceController extends Controller
 
         $requests = $query->latest('reported_at')->paginate(15)->withQueryString();
 
+        $statsQuery = MaintenanceRequest::query();
+
+        if (!$canReviewAll) {
+            $statsQuery->where(function ($builder) use ($request) {
+                $builder->where('reported_by', $request->user()->id)
+                    ->orWhere('assigned_to', $request->user()->id);
+            });
+        }
+
         $stats = [
-            'open' => MaintenanceRequest::where('status', 'open')->count(),
-            'assigned' => MaintenanceRequest::where('status', 'assigned')->count(),
-            'in_progress' => MaintenanceRequest::where('status', 'in_progress')->count(),
-            'completed' => MaintenanceRequest::where('status', 'completed')->count(),
+            'open' => (clone $statsQuery)->where('status', 'open')->count(),
+            'assigned' => (clone $statsQuery)->where('status', 'assigned')->count(),
+            'in_progress' => (clone $statsQuery)->where('status', 'in_progress')->count(),
+            'completed' => (clone $statsQuery)->where('status', 'completed')->count(),
         ];
 
         $technicians = User::query()
@@ -230,9 +239,9 @@ class MaintenanceController extends Controller
             'action_taken' => ['required', 'string', 'max:10000'],
             'parts_used' => ['nullable', 'string', 'max:5000'],
             'cost' => ['nullable', 'numeric', 'min:0'],
-            'cost_currency' => ['required_with:cost', 'nullable', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'cost_currency' => ['nullable', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'result' => ['required', 'string', 'max:5000'],
-            'asset_final_status' => ['required', Rule::in(['available', 'damaged', 'retired'])],
+            'asset_final_status' => ['required', Rule::in(['available', 'damaged'])],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
