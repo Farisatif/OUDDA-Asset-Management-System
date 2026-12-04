@@ -30,6 +30,14 @@ class BorrowingController extends Controller
             });
         }
 
+        $canReviewAll = $request->user()->hasPermission('BORROWING_APPROVE')
+            || $request->user()->hasPermission('BORROWING_ISSUE')
+            || $request->user()->hasPermission('BORROWING_RETURN');
+
+        if (!$canReviewAll) {
+            $query->where('user_id', $request->user()->id);
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
         }
@@ -121,6 +129,34 @@ class BorrowingController extends Controller
 
             if ($locked->status !== 'pending') {
                 throw ValidationException::withMessages(['status' => 'لا يمكن اعتماد هذا الطلب في حالته الحالية.']);
+            }
+
+            // Lock the asset row to serialize simultaneous approvals for the same asset.
+            $asset = Asset::query()->lockForUpdate()->findOrFail($locked->asset_id);
+
+            if ($asset->status !== 'available') {
+                throw ValidationException::withMessages(['asset_id' => 'الأصل لم يعد متاحاً للاعتماد.']);
+            }
+
+            $hasOverlappingApproval = BorrowingRequest::query()
+                ->where('asset_id', $locked->asset_id)
+                ->where('id', '!=', $locked->id)
+                ->where('status', 'approved')
+                ->where('start_date', '<', $locked->due_date)
+                ->where('due_date', '>', $locked->start_date)
+                ->exists();
+
+            $hasOverlappingIssue = BorrowingRecord::query()
+                ->where('asset_id', $locked->asset_id)
+                ->whereIn('status', ['active', 'overdue'])
+                ->where('borrowed_at', '<', $locked->due_date)
+                ->where('due_at', '>', $locked->start_date)
+                ->exists();
+
+            if ($hasOverlappingApproval || $hasOverlappingIssue) {
+                throw ValidationException::withMessages([
+                    'status' => 'يوجد طلب معتمد أو إعارة نشطة تتداخل مدتها مع هذا الطلب على الأصل نفسه.',
+                ]);
             }
 
             $oldStatus = $locked->status;
