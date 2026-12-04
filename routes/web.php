@@ -9,6 +9,8 @@ use App\Http\Controllers\AssetInspectionController;
 use App\Http\Controllers\BorrowingController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NotificationController;
@@ -25,13 +27,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::get('/forgot-password', [\\App\\Http\\Controllers\\Auth\\PasswordResetLinkController::class, 'create'])
+    Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
-    Route::post('/forgot-password', [\\App\\Http\\Controllers\\Auth\\PasswordResetLinkController::class, 'store'])
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
         ->middleware('throttle:5,1')->name('password.email');
-    Route::get('/reset-password/{token}', [\\App\\Http\\Controllers\\Auth\\NewPasswordController::class, 'create'])
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
-    Route::post('/reset-password', [\\App\\Http\\Controllers\\Auth\\NewPasswordController::class, 'store'])
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])
         ->middleware('throttle:5,1')->name('password.updateRecovery');
 
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
