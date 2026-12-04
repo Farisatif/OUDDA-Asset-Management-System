@@ -30,6 +30,16 @@ class MaintenanceController extends Controller
             });
         }
 
+        $canReviewAll = $request->user()->hasPermission('MAINTENANCE_ASSIGN')
+            || $request->user()->hasPermission('MAINTENANCE_REVIEW');
+
+        if (!$canReviewAll) {
+            $query->where(function ($builder) use ($request) {
+                $builder->where('reported_by', $request->user()->id)
+                    ->orWhere('assigned_to', $request->user()->id);
+            });
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
         }
@@ -173,6 +183,8 @@ class MaintenanceController extends Controller
                 throw ValidationException::withMessages(['asset_id' => 'الأصل مستعار أو خارج الخدمة ولا يمكن بدء صيانته الآن.']);
             }
 
+            $oldAssetStatus = $asset->status;
+
             $locked->update([
                 'status' => 'in_progress',
                 'started_at' => now(),
@@ -187,7 +199,7 @@ class MaintenanceController extends Controller
                 'user_id' => $request->user()->id,
                 'event_type' => 'maintenance_started',
                 'description' => 'بدء أعمال الصيانة لطلب رقم '.$locked->id,
-                'old_values' => ['status' => $asset->getOriginal('status')],
+                'old_values' => ['status' => $oldAssetStatus],
                 'new_values' => ['status' => 'maintenance'],
                 'event_at' => now(),
             ]);
