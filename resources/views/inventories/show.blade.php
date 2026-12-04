@@ -102,7 +102,7 @@
     <section class="card" style="margin-top:18px">
         <h2 class="panel-title">نتائج عملية الجرد</h2>
         <div class="panel-note">الحالة: {{ $inventory->status === 'completed' ? 'مكتمل' : $inventory->status }} · تاريخ الإكمال: {{ $inventory->completed_at?->format('Y-m-d H:i') ?? '—' }}</div>
-        <p style="margin-top:10px;white-space:pre-wrap">{{ $inventory->results }}</p>
+        <p style="margin-top:10px;white-space:pre-wrap">{{ is_array($inventory->results) ? json_encode($inventory->results, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE) : $inventory->results }}</p>
     </section>
 @endif
 @endsection
