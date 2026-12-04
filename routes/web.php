@@ -6,6 +6,7 @@ use App\Http\Controllers\BorrowingController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
 use App\Models\Asset;
@@ -103,6 +104,19 @@ Route::middleware('auth')->group(function () {
     Route::delete('/locations/{location}', [LocationController::class, 'destroy'])
         ->middleware('permission:LOCATION_DELETE')->name('locations.destroy');
 
+    Route::get('/maintenance', [MaintenanceController::class, 'index'])
+        ->middleware('permission:MAINTENANCE_VIEW')->name('maintenance.index');
+    Route::get('/maintenance/create', [MaintenanceController::class, 'create'])
+        ->middleware('permission:MAINTENANCE_CREATE')->name('maintenance.create');
+    Route::post('/maintenance', [MaintenanceController::class, 'store'])
+        ->middleware('permission:MAINTENANCE_CREATE')->name('maintenance.store');
+    Route::post('/maintenance/{maintenanceRequest}/assign', [MaintenanceController::class, 'assign'])
+        ->middleware('permission:MAINTENANCE_ASSIGN')->name('maintenance.assign');
+    Route::post('/maintenance/{maintenanceRequest}/start', [MaintenanceController::class, 'start'])
+        ->middleware('permission:MAINTENANCE_START')->name('maintenance.start');
+    Route::post('/maintenance/{maintenanceRequest}/complete', [MaintenanceController::class, 'complete'])
+        ->middleware('permission:MAINTENANCE_COMPLETE')->name('maintenance.complete');
+
     Route::get('/borrowings', [BorrowingController::class, 'index'])
         ->middleware('permission:BORROWING_VIEW')->name('borrowings.index');
     Route::get('/borrowings/create', [BorrowingController::class, 'create'])
@@ -142,8 +156,6 @@ Route::middleware('auth')->group(function () {
 
     // Additional SRS modules remain protected while their full workflows are completed.
     $pendingModules = [
-        'maintenance' => ['الصيانة والأعطال', 'MAINTENANCE_VIEW'],
-        'maintenance/create' => ['تسجيل بلاغ صيانة', 'MAINTENANCE_CREATE'],
         'reports' => ['التقارير والإحصائيات', 'REPORTASSETVIEW'],
         'inventories' => ['الجرد والتحقق', 'ASSET_VIEW'],
         'qr' => ['إدارة رموز QR', 'QR_VIEW'],
