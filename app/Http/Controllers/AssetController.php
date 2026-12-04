@@ -11,13 +11,43 @@ use Illuminate\Validation\Rule;
 
 class AssetController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $assets = Asset::with(['category', 'location'])
-            ->latest()
-            ->paginate(25);
+        $query = Asset::query()->with(['category', 'location']);
 
-        return view('assets.index', compact('assets'));
+        if ($request->filled('search')) {
+            $search = trim($request->string('search')->toString());
+            $query->where(function ($builder) use ($search) {
+                $builder->where('name', 'like', "%{$search}%")
+                    ->orWhere('asset_tag', 'like', "%{$search}%")
+                    ->orWhere('serial_number', 'like', "%{$search}%")
+                    ->orWhere('manufacturer', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->integer('category_id'));
+        }
+
+        if ($request->filled('location_id')) {
+            $query->where('location_id', $request->integer('location_id'));
+        }
+
+        $sort = $request->string('sort')->toString();
+        $sortColumn = in_array($sort, ['name', 'asset_tag', 'created_at', 'status'], true)
+            ? $sort
+            : 'created_at';
+        $direction = $request->string('direction')->toString() === 'asc' ? 'asc' : 'desc';
+
+        $assets = $query->orderBy($sortColumn, $direction)->paginate(15)->withQueryString();
+        $categories = AssetCategory::query()->orderBy('name')->get();
+        $locations = Location::query()->orderBy('name')->get();
+
+        return view('assets.index', compact('assets', 'categories', 'locations'));
     }
 
     public function create()
@@ -36,37 +66,38 @@ class AssetController extends Controller
             'category_id' => ['required', 'exists:asset_categories,id'],
             'location_id' => ['nullable', 'exists:asset_locations,id'],
             'description' => ['nullable', 'string'],
-            // Serial-number uniqueness remains optional until the institution
-            // approves the rule required by SRS DR-032.
             'serial_number' => ['nullable', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
             'manufacturer' => ['nullable', 'string', 'max:255'],
             'purchase_date' => ['nullable', 'date'],
             'purchase_cost' => ['nullable', 'numeric', 'min:0'],
-            'purchase_currency' => [
-                'required_with:purchase_cost',
-                'nullable',
-                'string',
-                'size:3',
-                'regex:/^[A-Z]{3}$/',
-            ],
+            'purchase_currency' => ['required_with:purchase_cost', 'nullable', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'administrative_status' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
-            'status' => [
-                'required',
-                Rule::in(['available', 'borrowed', 'maintenance', 'damaged', 'retired']),
-            ],
-            'condition_status' => [
-                'required',
-                Rule::in(['excellent', 'good', 'fair', 'poor', 'damaged']),
-            ],
+            'status' => ['required', Rule::in(['available', 'borrowed', 'maintenance', 'damaged', 'retired'])],
+            'condition_status' => ['required', Rule::in(['excellent', 'good', 'fair', 'poor', 'damaged'])],
         ]);
 
         $data['created_by'] = Auth::id();
-
         Asset::create($data);
 
         return redirect('/assets')->with('success', 'تمت إضافة الأصل بنجاح');
+    }
+
+    public function show(Asset $asset)
+    {
+        $asset->load([
+            'category',
+            'location',
+            'creator',
+            'attachments',
+            'inspections' => fn ($query) => $query->latest('inspected_at'),
+            'history' => fn ($query) => $query->latest('event_at'),
+            'borrowingRequests' => fn ($query) => $query->latest(),
+            'maintenanceRequests' => fn ($query) => $query->latest(),
+        ]);
+
+        return view('assets.show', compact('asset'));
     }
 
     public function edit(Asset $asset)
@@ -81,12 +112,7 @@ class AssetController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'asset_tag' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('assets', 'asset_tag')->ignore($asset->id),
-            ],
+            'asset_tag' => ['required', 'string', 'max:100', Rule::unique('assets', 'asset_tag')->ignore($asset->id)],
             'category_id' => ['required', 'exists:asset_categories,id'],
             'location_id' => ['nullable', 'exists:asset_locations,id'],
             'description' => ['nullable', 'string'],
@@ -95,23 +121,11 @@ class AssetController extends Controller
             'manufacturer' => ['nullable', 'string', 'max:255'],
             'purchase_date' => ['nullable', 'date'],
             'purchase_cost' => ['nullable', 'numeric', 'min:0'],
-            'purchase_currency' => [
-                'required_with:purchase_cost',
-                'nullable',
-                'string',
-                'size:3',
-                'regex:/^[A-Z]{3}$/',
-            ],
+            'purchase_currency' => ['required_with:purchase_cost', 'nullable', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
             'administrative_status' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
-            'status' => [
-                'required',
-                Rule::in(['available', 'borrowed', 'maintenance', 'damaged', 'retired']),
-            ],
-            'condition_status' => [
-                'required',
-                Rule::in(['excellent', 'good', 'fair', 'poor', 'damaged']),
-            ],
+            'status' => ['required', Rule::in(['available', 'borrowed', 'maintenance', 'damaged', 'retired'])],
+            'condition_status' => ['required', Rule::in(['excellent', 'good', 'fair', 'poor', 'damaged'])],
         ]);
 
         $asset->update($data);
@@ -121,9 +135,8 @@ class AssetController extends Controller
 
     public function destroy(Asset $asset)
     {
-        // Asset uses SoftDeletes so its lifecycle and linked records remain.
         $asset->delete();
 
-        return redirect('/assets')->with('success', 'تم حذف الأصل بنجاح');
+        return redirect('/assets')->with('success', 'تمت أرشفة الأصل مع الاحتفاظ بسجلاته');
     }
 }

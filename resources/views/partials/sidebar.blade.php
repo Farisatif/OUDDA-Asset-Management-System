@@ -1,89 +1,29 @@
-
-<style>
-    .sidebar {
-        width: 250px;
-        background: #142d5c;
-        color: white;
-        position: fixed;
-        right: 0;
-        top: 0;
-        bottom: 0;
-        padding: 25px 15px;
-        overflow-y: auto;
-        z-index: 100;
-    }
-
-    .sidebar-logo {
-        text-align: center;
-        padding-bottom: 25px;
-        border-bottom: 1px solid rgba(255,255,255,0.15);
-        margin-bottom: 25px;
-    }
-
-    .sidebar-logo h2 {
-        font-size: 27px;
-        color: white;
-    }
-
-    .sidebar-logo p {
-        color: #b9c9e8;
-        font-size: 12px;
-        margin-top: 7px;
-    }
-
-    .menu-title {
-        color: #91a8d0;
-        font-size: 12px;
-        margin: 20px 12px 10px;
-    }
-
-    .sidebar a {
-        display: block;
-        padding: 12px 15px;
-        margin-bottom: 5px;
-        border-radius: 8px;
-        color: #dce7fa;
-        font-size: 14px;
-        transition: 0.2s;
-    }
-
-    .sidebar a:hover,
-    .sidebar a.active {
-        background: #2563eb;
-        color: white;
-    }
-
-    @media(max-width: 768px) {
-        .sidebar {
-            display: none;
-        }
-    }
-</style>
-
-<aside class="sidebar">
-
-    <div class="sidebar-logo">
-        <h2>عُدّة | OUDDA</h2>
-        <p>نظام إدارة الأصول والمعدات</p>
-    </div>
-
-    <div class="menu-title">القائمة الرئيسية</div>
-
-    <a href="{{ url('/dashboard') }}">🏠 لوحة التحكم</a>
-
-    <div class="menu-title">إدارة الأصول</div>
-
-    <a href="{{ url('/assets') }}">📦 الأصول والمعدات</a>
-    <a href="{{ url('/locations') }}">📍 المواقع والمخازن</a>
-
-    <div class="menu-title">العمليات</div>
-
-    <a href="{{ url('/borrowings') }}">🔄 الاستعارة والإرجاع</a>
-    <a href="{{ url('/maintenance') }}">🔧 الصيانة والأعطال</a>
-
-    <div class="menu-title">الإدارة</div>
-
-    <a href="{{ url('/users') }}">👥 المستخدمون</a>
-    <a href="{{ url('/reports') }}">📊 التقارير والإحصائيات</a>
-
+<aside class="sidebar" id="appSidebar">
+    <a class="brand" href="{{ url('/dashboard') }}">
+        <span class="brand-mark">ع</span>
+        <span><span class="brand-name">عُدّة</span><br><span class="brand-sub">OUDDA · ASSET MANAGEMENT</span></span>
+    </a>
+    <nav class="side-scroll" aria-label="التنقل الرئيسي">
+        <div class="nav-caption">مساحة العمل</div>
+        <a class="nav-link {{ request()->is('dashboard') ? 'active' : '' }}" href="{{ url('/dashboard') }}"><span class="nav-icon">▦</span>لوحة التحكم</a>
+        <div class="nav-caption">إدارة الأصول</div>
+        <a class="nav-link {{ request()->is('assets*') ? 'active' : '' }}" href="{{ url('/assets') }}"><span class="nav-icon">▣</span>سجل الأصول</a>
+        <a class="nav-link {{ request()->is('categories*') ? 'active' : '' }}" href="{{ url('/categories') }}"><span class="nav-icon">◫</span>التصنيفات</a>
+        <a class="nav-link {{ request()->is('locations*') ? 'active' : '' }}" href="{{ url('/locations') }}"><span class="nav-icon">⌖</span>المواقع والمستودعات</a>
+        <a class="nav-link {{ request()->is('inventories*') ? 'active' : '' }}" href="{{ url('/inventories') }}"><span class="nav-icon">▤</span>الجرد والتحقق</a>
+        <a class="nav-link {{ request()->is('qr*') ? 'active' : '' }}" href="{{ url('/qr') }}"><span class="nav-icon">▦</span>رموز QR</a>
+        <div class="nav-caption">العمليات التشغيلية</div>
+        <a class="nav-link {{ request()->is('borrowings*') ? 'active' : '' }}" href="{{ url('/borrowings') }}"><span class="nav-icon">⇄</span>الاستعارة والإرجاع</a>
+        <a class="nav-link {{ request()->is('inspections*') ? 'active' : '' }}" href="{{ url('/inspections') }}"><span class="nav-icon">◉</span>الفحص والحالة</a>
+        <a class="nav-link {{ request()->is('maintenance*') ? 'active' : '' }}" href="{{ url('/maintenance') }}"><span class="nav-icon">⚙</span>الصيانة والأعطال</a>
+        <a class="nav-link {{ request()->is('history*') ? 'active' : '' }}" href="{{ url('/history') }}"><span class="nav-icon">◷</span>سجل دورة الحياة</a>
+        <div class="nav-caption">الإدارة والرقابة</div>
+        <a class="nav-link {{ request()->is('users*') ? 'active' : '' }}" href="{{ url('/users') }}"><span class="nav-icon">♙</span>المستخدمون</a>
+        <a class="nav-link {{ request()->is('roles*') ? 'active' : '' }}" href="{{ url('/roles') }}"><span class="nav-icon">♧</span>الأدوار والصلاحيات</a>
+        <a class="nav-link {{ request()->is('notifications*') ? 'active' : '' }}" href="{{ url('/notifications') }}"><span class="nav-icon">♧</span>الإشعارات</a>
+        <a class="nav-link {{ request()->is('audit*') ? 'active' : '' }}" href="{{ url('/audit') }}"><span class="nav-icon">◎</span>سجل التدقيق</a>
+        <a class="nav-link {{ request()->is('reports*') ? 'active' : '' }}" href="{{ url('/reports') }}"><span class="nav-icon">▥</span>التقارير والإحصائيات</a>
+        <a class="nav-link {{ request()->is('settings*') ? 'active' : '' }}" href="{{ url('/settings') }}"><span class="nav-icon">⚙</span>إعدادات النظام</a>
+    </nav>
+    <div class="side-foot">منصة إدارة دورة حياة الأصول<br><span style="color:#d2b77f">الإصدار الأول · OUDDA</span></div>
 </aside>

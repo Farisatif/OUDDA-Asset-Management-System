@@ -1,65 +1,16 @@
-
-<style>
-    .navbar {
-        height: 75px;
-        background: white;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 30px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    }
-
-    .navbar-title {
-        font-size: 19px;
-        font-weight: bold;
-        color: #142d5c;
-    }
-
-    .navbar-user {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .user-avatar {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: #2563eb;
-        color: white;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-    }
-
-    .user-info {
-        font-size: 13px;
-    }
-
-    .user-info span {
-        color: #748198;
-        display: block;
-        margin-top: 4px;
-    }
-</style>
-
-<header class="navbar">
-
-    <div class="navbar-title">
-        نظام عُدّة لإدارة الأصول
+<header class="topbar">
+    <div class="topbar-start">
+        <button class="icon-btn mobile-menu" type="button" aria-label="فتح القائمة" onclick="toggleSidebar()">☰</button>
+        <div class="crumb"><span>عُدّة</span><span style="padding:0 7px;color:#c0c8d2">/</span><strong>@yield('page-label','مساحة العمل')</strong></div>
     </div>
-
-    <div class="navbar-user">
-
-        <div class="user-avatar">A</div>
-
-        <div class="user-info">
-            <strong>مدير النظام</strong>
-            <span>Administrator</span>
+    <div class="topbar-end">
+        <form action="{{ url('/assets') }}" method="GET" role="search">
+            <input class="top-search" type="search" name="search" value="{{ request('search') }}" placeholder="ابحث عن أصل أو رقم تعريفي...">
+        </form>
+        <a class="icon-btn" href="{{ url('/notifications') }}" aria-label="الإشعارات">♧<span class="notification-dot"></span></a>
+        <div class="user-menu">
+            <div class="avatar">{{ auth()->check() ? mb_substr(auth()->user()->name,0,1) : 'ع' }}</div>
+            <div><div class="user-name">{{ auth()->check() ? auth()->user()->name : 'جلسة العرض' }}</div><div class="user-role">{{ auth()->check() ? 'حساب مستخدم' : 'لم يتم إعداد تسجيل الدخول بعد' }}</div></div>
         </div>
-
     </div>
-
 </header>
