@@ -38,25 +38,33 @@ class User extends Authenticatable
         ];
     }
 
-    /**
-     * Legacy single-role relation kept while existing callers are migrated.
-     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    /**
-     * SRS DR-001 / DR-017: a user can be assigned one or more roles.
-     */
     public function roles(): BelongsToMany
     {
-        return $this->belongsToMany(Role::class)
-            ->withTimestamps();
+        return $this->belongsToMany(Role::class)->withTimestamps();
     }
 
     public function attachments(): \Illuminate\Database\Eloquent\Relations\MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        $multiRoleAccess = $this->roles()
+            ->whereHas('permissions', fn ($query) => $query->where('permissions.name', $permission))
+            ->exists();
+
+        if ($multiRoleAccess) {
+            return true;
+        }
+
+        return $this->role()
+            ->whereHas('permissions', fn ($query) => $query->where('permissions.name', $permission))
+            ->exists();
     }
 }
