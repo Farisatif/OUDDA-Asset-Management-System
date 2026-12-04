@@ -1,12 +1,15 @@
 <?php
 
-namespace App\Models;
+namespace App\\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
+use Illuminate\\Database\\Eloquent\\SoftDeletes;
 
 class Location extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'asset_locations';
 
     protected $fillable = [
@@ -15,10 +18,16 @@ class Location extends Model
         'floor',
         'room',
         'description',
+        'status',
     ];
 
     public function assets(): HasMany
     {
         return $this->hasMany(Asset::class, 'location_id');
+    }
+
+    public function inventories(): HasMany
+    {
+        return $this->hasMany(AssetInventory::class, 'location_id');
     }
 }
