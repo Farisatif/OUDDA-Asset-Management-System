@@ -44,8 +44,11 @@ class RoleController extends Controller
                 'description' => $data['description'] ?? null,
             ]);
 
-            $permissionIds = $data['permissions'] ?? [];
-            $role->permissions()->sync($permissionIds);
+            $permissionIds = $oldValues['permission_ids'];
+            if ($canAssignPermissions) {
+                $permissionIds = $data['permissions'] ?? [];
+                $role->permissions()->sync($permissionIds);
+            }
 
             ActivityLog::create([
                 'user_id' => $request->user()->id,
@@ -78,12 +81,18 @@ class RoleController extends Controller
 
     public function update(Request $request, Role $role)
     {
-        $data = $request->validate([
+        $canAssignPermissions = $request->user()->hasPermission('PERMISSION_ASSIGN');
+        $rules = [
             'name' => ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($role->id)],
             'description' => ['nullable', 'string'],
-            'permissions' => ['sometimes', 'array'],
-            'permissions.*' => ['integer', 'distinct', Rule::exists('permissions', 'id')->whereNull('deleted_at')],
-        ]);
+        ];
+
+        if ($canAssignPermissions) {
+            $rules['permissions'] = ['sometimes', 'array'];
+            $rules['permissions.*'] = ['integer', 'distinct', Rule::exists('permissions', 'id')->whereNull('deleted_at')];
+        }
+
+        $data = $request->validate($rules);
 
         $oldValues = [
             'name' => $role->name,
@@ -91,7 +100,7 @@ class RoleController extends Controller
             'permission_ids' => $role->permissions()->pluck('permissions.id')->all(),
         ];
 
-        DB::transaction(function () use ($data, $role, $request, $oldValues): void {
+        DB::transaction(function () use ($data, $role, $request, $oldValues, $canAssignPermissions): void {
             $role->update([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
