@@ -32,6 +32,9 @@ class Asset extends Model
         'status',
         'condition_status',
         'qr_code',
+        'retirement_reason',
+        'retired_at',
+        'retired_by',
     ];
 
     protected function casts(): array
@@ -39,6 +42,7 @@ class Asset extends Model
         return [
             'purchase_date' => 'date',
             'purchase_cost' => 'decimal:2',
+            'retired_at' => 'datetime',
         ];
     }
 
