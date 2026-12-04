@@ -8,6 +8,7 @@ use App\Models\AssetHistory;
 use App\Models\MaintenanceRecord;
 use App\Models\MaintenanceRequest;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -128,6 +129,13 @@ class MaintenanceController extends Controller
             return $created;
         });
 
+        $this->notifyPermissionUsers(
+            'MAINTENANCE_ASSIGN',
+            'بلاغ صيانة جديد',
+            'تم تسجيل بلاغ صيانة جديد ويحتاج إلى الإسناد إلى فني.',
+            ['maintenance_request_id' => $maintenanceRequest->id]
+        );
+
         return redirect()->route('maintenance.index')->with('success', 'تم تسجيل بلاغ الصيانة.');
     }
 
@@ -169,6 +177,14 @@ class MaintenanceController extends Controller
                 'created_at' => now(),
             ]);
         });
+
+        app(NotificationService::class)->send(
+            $technician,
+            'تم إسناد طلب صيانة إليك',
+            'تم إسناد طلب الصيانة رقم '.$maintenanceRequest->id.' إليك.',
+            'maintenance_assigned',
+            ['maintenance_request_id' => $maintenanceRequest->id]
+        );
 
         return back()->with('success', 'تم إسناد طلب الصيانة إلى الفني.');
     }
@@ -311,6 +327,26 @@ class MaintenanceController extends Controller
             ]);
         });
 
+        $maintenanceRequest->loadMissing('reporter');
+        if ($maintenanceRequest->reporter) {
+            app(NotificationService::class)->send(
+                $maintenanceRequest->reporter,
+                'اكتملت أعمال الصيانة',
+                'تم إكمال طلب الصيانة رقم '.$maintenanceRequest->id.' وتسجيل النتيجة الفنية.',
+                'maintenance_completed',
+                ['maintenance_request_id' => $maintenanceRequest->id]
+            );
+        }
+
         return back()->with('success', 'تم حفظ سجل الإصلاح والنتيجة الفنية وتحديث حالة الأصل.');
+    }
+    private function notifyPermissionUsers(string $permission, string $title, string $message, array $data = []): void
+    {
+        $recipients = User::query()
+            ->where('account_status', 'active')
+            ->get()
+            ->filter(fn (User $user) => $user->hasPermission($permission));
+
+        app(NotificationService::class)->sendToUsers($recipients, $title, $message, 'maintenance_report', $data);
     }
 }
