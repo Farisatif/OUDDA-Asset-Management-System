@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\BorrowingController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\LocationController;
@@ -102,6 +103,21 @@ Route::middleware('auth')->group(function () {
     Route::delete('/locations/{location}', [LocationController::class, 'destroy'])
         ->middleware('permission:LOCATION_DELETE')->name('locations.destroy');
 
+    Route::get('/borrowings', [BorrowingController::class, 'index'])
+        ->middleware('permission:BORROWING_VIEW')->name('borrowings.index');
+    Route::get('/borrowings/create', [BorrowingController::class, 'create'])
+        ->middleware('permission:BORROWING_CREATE')->name('borrowings.create');
+    Route::post('/borrowings', [BorrowingController::class, 'store'])
+        ->middleware('permission:BORROWING_CREATE')->name('borrowings.store');
+    Route::post('/borrowings/requests/{borrowingRequest}/approve', [BorrowingController::class, 'approve'])
+        ->middleware('permission:BORROWING_APPROVE')->name('borrowings.approve');
+    Route::post('/borrowings/requests/{borrowingRequest}/reject', [BorrowingController::class, 'reject'])
+        ->middleware('permission:BORROWING_REJECT')->name('borrowings.reject');
+    Route::post('/borrowings/requests/{borrowingRequest}/issue', [BorrowingController::class, 'issue'])
+        ->middleware('permission:BORROWING_ISSUE')->name('borrowings.issue');
+    Route::post('/borrowings/records/{borrowingRecord}/return', [BorrowingController::class, 'returnAsset'])
+        ->middleware('permission:BORROWING_RETURN')->name('borrowings.return');
+
     Route::get('/users', [UserController::class, 'index'])
         ->middleware('permission:ACCOUNT_VIEW')->name('users.index');
     Route::get('/users/create', [UserController::class, 'create'])
@@ -126,8 +142,6 @@ Route::middleware('auth')->group(function () {
 
     // Additional SRS modules remain protected while their full workflows are completed.
     $pendingModules = [
-        'borrowings' => ['الاستعارة والإرجاع', 'BORROWING_VIEW'],
-        'borrowings/create' => ['إنشاء طلب استعارة', 'BORROWING_CREATE'],
         'maintenance' => ['الصيانة والأعطال', 'MAINTENANCE_VIEW'],
         'maintenance/create' => ['تسجيل بلاغ صيانة', 'MAINTENANCE_CREATE'],
         'reports' => ['التقارير والإحصائيات', 'REPORTASSETVIEW'],
