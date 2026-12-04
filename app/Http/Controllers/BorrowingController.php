@@ -44,13 +44,21 @@ class BorrowingController extends Controller
 
         $requests = $query->latest('request_date')->paginate(15)->withQueryString();
 
+        $statsRequests = BorrowingRequest::query();
+        $statsRecords = BorrowingRecord::query();
+
+        if (!$canReviewAll) {
+            $statsRequests->where('user_id', $request->user()->id);
+            $statsRecords->where('borrower_id', $request->user()->id);
+        }
+
         $stats = [
-            'pending' => BorrowingRequest::where('status', 'pending')->count(),
-            'approved' => BorrowingRequest::where('status', 'approved')->count(),
-            'active' => BorrowingRecord::whereIn('status', ['active', 'overdue'])->count(),
-            'overdue' => BorrowingRecord::where('due_at', '<', now())
+            'pending' => (clone $statsRequests)->where('status', 'pending')->count(),
+            'approved' => (clone $statsRequests)->where('status', 'approved')->count(),
+            'active' => (clone $statsRecords)->whereIn('status', ['active', 'overdue'])->count(),
+            'overdue' => (clone $statsRecords)->where('due_at', '<', now())
                 ->whereIn('status', ['active', 'overdue'])->count(),
-            'returned' => BorrowingRecord::where('status', 'returned')->count(),
+            'returned' => (clone $statsRecords)->where('status', 'returned')->count(),
         ];
 
         return view('borrowings.index', compact('requests', 'stats'));
