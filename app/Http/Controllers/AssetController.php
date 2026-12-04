@@ -131,6 +131,7 @@ class AssetController extends Controller
             'category',
             'location',
             'creator',
+            'retiredBy',
             'attachments',
             'inspections' => fn ($query) => $query->latest('inspected_at'),
             'history' => fn ($query) => $query->latest('event_at'),
@@ -179,9 +180,18 @@ class AssetController extends Controller
             'condition_status' => ['required', Rule::in(['excellent', 'good', 'fair', 'poor', 'damaged'])],
         ]);
 
+        if ($asset->status === 'retired') {
+            abort(403, 'الأصل خارج الخدمة ولا يمكن تعديل حالته من نموذج التعديل العام.');
+        }
+
+        if ($data['status'] === 'retired' && $asset->status !== 'retired') {
+            return back()->withErrors([
+                'status' => 'إخراج الأصل من الخدمة عملية مستقلة تتطلب سبباً ومسؤولاً وتاريخاً. استخدم نموذج إخراج الأصل.',
+            ])->withInput();
+        }
+
         if ($data['status'] !== $asset->status) {
-            $statusPermission = $data['status'] === 'retired' ? 'ASSET_RETIRE' : 'ASSETCHANGESTATUS';
-            abort_unless($request->user()->hasPermission($statusPermission), 403, 'لا تملك صلاحية تغيير حالة الأصل.');
+            abort_unless($request->user()->hasPermission('ASSETCHANGESTATUS'), 403, 'لا تملك صلاحية تغيير حالة الأصل.');
         }
 
         if (($data['location_id'] ?? null) != $asset->location_id) {
@@ -238,6 +248,74 @@ class AssetController extends Controller
         });
 
         return redirect()->route('assets.show', $asset)->with('success', 'تم تحديث بيانات الأصل وتوثيق التغيير.');
+    }
+
+
+    public function retire(Request $request, Asset $asset)
+    {
+        $data = $request->validate([
+            'retirement_reason' => ['required', 'string', 'min:5', 'max:5000'],
+        ]);
+
+        DB::transaction(function () use ($request, $asset, $data): void {
+            $locked = Asset::query()->lockForUpdate()->findOrFail($asset->id);
+
+            if ($locked->status === 'retired') {
+                abort(409, 'الأصل مسجل بالفعل كخارج الخدمة.');
+            }
+
+            if (in_array($locked->status, ['borrowed', 'maintenance'], true)
+                || $locked->borrowingRecords()->whereIn('status', ['active', 'overdue'])->exists()
+                || $locked->maintenanceRequests()->whereIn('status', ['open', 'assigned', 'in_progress'])->exists()) {
+                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                    'retirement_reason' => 'لا يمكن إخراج أصل مستعار أو قيد الصيانة. أغلق العملية التشغيلية أولاً.',
+                ]);
+            }
+
+            $oldValues = [
+                'status' => $locked->status,
+                'condition_status' => $locked->condition_status,
+            ];
+
+            $locked->update([
+                'status' => 'retired',
+                'retirement_reason' => $data['retirement_reason'],
+                'retired_at' => now(),
+                'retired_by' => $request->user()->id,
+            ]);
+
+            $newValues = [
+                'status' => 'retired',
+                'retirement_reason' => $locked->retirement_reason,
+                'retired_at' => $locked->retired_at,
+                'retired_by' => $request->user()->id,
+            ];
+
+            AssetHistory::create([
+                'asset_id' => $locked->id,
+                'user_id' => $request->user()->id,
+                'event_type' => 'retired',
+                'description' => 'إخراج الأصل من الخدمة: '.$data['retirement_reason'],
+                'old_values' => $oldValues,
+                'new_values' => $newValues,
+                'event_at' => now(),
+            ]);
+
+            ActivityLog::create([
+                'user_id' => $request->user()->id,
+                'action' => 'asset.retired',
+                'entity_type' => Asset::class,
+                'entity_id' => $locked->id,
+                'description' => 'إخراج أصل من الخدمة',
+                'old_values' => $oldValues,
+                'new_values' => $newValues,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('assets.show', $asset)->with('success', 'تم إخراج الأصل من الخدمة وتوثيق السبب والمسؤول والتاريخ.');
     }
 
     public function destroy(Request $request, Asset $asset)
