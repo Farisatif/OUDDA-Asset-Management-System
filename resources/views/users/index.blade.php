@@ -1,97 +1,66 @@
-
 @extends('layouts.app')
 
-@section('title', 'إدارة المستخدمين | OUDDA')
+@section('title', 'المستخدمون | عُدّة')
+@section('page-label', 'إدارة المستخدمين')
 
 @section('content')
-
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; flex-wrap:wrap; gap:12px;">
-
-    <div>
-        <h1 class="page-title">إدارة المستخدمين</h1>
-        <p style="color:#748198;">إدارة حسابات المستخدمين وأدوارهم في النظام</p>
-    </div>
-
-    <button class="btn" type="button">
-        + إضافة مستخدم
-    </button>
-
+<div class="page-heading">
+    <div><div class="eyebrow">إدارة الحسابات والأدوار</div><h1 class="page-title">المستخدمون</h1><p class="page-subtitle">إدارة حسابات النظام وحالاتها والأدوار الممنوحة لكل مستخدم.</p></div>
+    @if(auth()->user()->hasPermission('ACCOUNT_CREATE'))
+        <a class="btn btn-primary" href="{{ route('users.create') }}">＋ إنشاء مستخدم</a>
+    @endif
 </div>
 
-<div class="stats-grid">
+@if(session('success'))
+    <div class="card" style="border-right:4px solid #168b83;margin-bottom:14px;color:#176b5e">{{ session('success') }}</div>
+@endif
 
-    <div class="stat-card">
-        <h3>35</h3>
-        <p>إجمالي المستخدمين</p>
-    </div>
+<section class="card">
+    <form method="GET" action="{{ route('users.index') }}" class="toolbar">
+        <div class="toolbar-filters">
+            <input class="form-control" type="search" name="search" value="{{ request('search') }}" placeholder="الاسم أو البريد الإلكتروني أو الهاتف">
+            <select class="form-control" name="status">
+                <option value="">كل حالات الحساب</option>
+                @foreach(['active'=>'نشط','inactive'=>'غير نشط','suspended'=>'موقوف مؤقتاً','locked'=>'مقفل','pending'=>'بانتظار التفعيل'] as $key=>$label)
+                    <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div style="display:flex;gap:7px">
+            <button class="btn" type="submit">بحث</button>
+            <a class="btn btn-outline" href="{{ route('users.index') }}">إعادة ضبط</a>
+        </div>
+    </form>
 
-    <div class="stat-card" style="border-color:#0d9488;">
-        <h3>30</h3>
-        <p>حسابات نشطة</p>
-    </div>
-
-    <div class="stat-card" style="border-color:#8b5cf6;">
-        <h3>5</h3>
-        <p>حسابات غير نشطة</p>
-    </div>
-
-    <div class="stat-card" style="border-color:#ea8a24;">
-        <h3>3</h3>
-        <p>الأدوار الرئيسية</p>
-    </div>
-
-</div>
-
-<div class="card">
-
-    <h3 style="margin-bottom:20px;">قائمة المستخدمين</h3>
-
-    <div style="overflow-x:auto;">
-
-        <table style="width:100%; border-collapse:collapse; text-align:right;">
-
-            <thead style="background:#f4f6fa;">
-                <tr>
-                    <th style="padding:15px;">رقم</th>
-                    <th>اسم المستخدم</th>
-                    <th>البريد الإلكتروني</th>
-                    <th>الدور</th>
-                    <th>الحالة</th>
-                </tr>
-            </thead>
-
+    <div class="panel-head"><div><h2 class="panel-title">سجل الحسابات</h2><div class="panel-note">{{ number_format($users->total()) }} مستخدم</div></div></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>المستخدم</th><th>البريد الإلكتروني</th><th>الهاتف</th><th>الأدوار</th><th>حالة الحساب</th><th>آخر دخول</th><th>الإجراءات</th></tr></thead>
             <tbody>
-
-                <tr style="border-bottom:1px solid #eee;">
-                    <td style="padding:15px;">1</td>
-                    <td>أحمد محمد</td>
-                    <td>ahmed@example.com</td>
-                    <td>مدير النظام</td>
-                    <td style="color:green;">نشط</td>
-                </tr>
-
-                <tr style="border-bottom:1px solid #eee;">
-                    <td style="padding:15px;">2</td>
-                    <td>محمد علي</td>
-                    <td>mohamed@example.com</td>
-                    <td>مسؤول الأصول</td>
-                    <td style="color:green;">نشط</td>
-                </tr>
-
+            @forelse($users as $user)
+                @php($statuses = ['active'=>['نشط','success'],'inactive'=>['غير نشط','muted'],'suspended'=>['موقوف مؤقتاً','warning'],'locked'=>['مقفل','danger'],'pending'=>['بانتظار التفعيل','info']])
+                @php($status = $statuses[$user->account_status] ?? [$user->account_status,'muted'])
                 <tr>
-                    <td style="padding:15px;">3</td>
-                    <td>خالد حسن</td>
-                    <td>khaled@example.com</td>
-                    <td>موظف</td>
-                    <td style="color:#d97706;">غير نشط</td>
+                    <td><div class="table-primary">{{ $user->name }}</div><div class="table-secondary">USR-{{ str_pad((string)$user->id, 5, '0', STR_PAD_LEFT) }}</div></td>
+                    <td>{{ $user->email }}</td>
+                    <td>{{ $user->phone ?: '—' }}</td>
+                    <td>{{ $user->roles->pluck('name')->join('، ') ?: ($user->role?->name ?? 'بدون دور') }}</td>
+                    <td><span class="badge badge-{{ $status[1] }}">{{ $status[0] }}</span></td>
+                    <td>{{ $user->last_login_at?->format('Y-m-d H:i') ?? 'لم يسجل الدخول' }}</td>
+                    <td>
+                        @if(auth()->user()->hasPermission('ACCOUNT_UPDATE'))
+                            <a class="btn btn-outline" style="padding:6px 9px" href="{{ route('users.edit', $user) }}">تعديل</a>
+                        @else
+                            <span class="table-secondary">عرض فقط</span>
+                        @endif
+                    </td>
                 </tr>
-
+            @empty
+                <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">♙</div><div class="empty-title">لا توجد حسابات مطابقة</div><p class="empty-copy">أنشئ حسابات المستخدمين من خلال الصلاحيات المعتمدة، ثم أسند الأدوار المطلوبة.</p></div></td></tr>
+            @endforelse
             </tbody>
-
         </table>
-
     </div>
-
-</div>
-
+    <div style="padding-top:17px">{{ $users->links() }}</div>
+</section>
 @endsection
