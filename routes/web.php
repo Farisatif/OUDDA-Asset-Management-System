@@ -20,7 +20,7 @@ Route::get('/dashboard', function () {
     $pendingBorrowings = BorrowingRequest::where('status', 'pending')->count();
     $activeBorrowings = BorrowingRecord::whereIn('status', ['active', 'overdue'])->count();
     $overdueBorrowings = BorrowingRecord::where('status', 'overdue')->count();
-    $openMaintenance = MaintenanceRequest::whereNotIn('status', ['completed', 'cancelled'])->count();
+    $openMaintenance = MaintenanceRequest::whereNotIn('status', ['completed', 'rejected'])->count();
 
     $recentActivities = DB::table('activity_logs')
         ->orderByDesc('created_at')
