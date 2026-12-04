@@ -8,6 +8,12 @@
     $statusMap = ['available'=>['متاح','success'],'borrowed'=>['مستعار','warning'],'maintenance'=>['تحت الصيانة','info'],'damaged'=>['تالف','danger'],'retired'=>['خارج الخدمة','muted']];
     $status = $statusMap[$asset->status] ?? [$asset->status,'muted'];
 @endphp
+@if(session('success'))
+    <div class="card" style="border-right:4px solid #168b83;margin-bottom:14px;color:#176b5e">{{ session('success') }}</div>
+@endif
+@if(session('error'))
+    <div class="card" style="border-right:4px solid #bd4d54;margin-bottom:14px;color:#a33c44">{{ session('error') }}</div>
+@endif
 <div class="page-heading">
     <div><div class="eyebrow">ملف الأصل الرقمي</div><h1 class="page-title">{{ $asset->name }}</h1><p class="page-subtitle">{{ $asset->asset_tag }} · {{ $asset->serial_number ?: 'لا يوجد رقم تسلسلي' }}</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline" href="{{ url('/assets') }}">العودة للسجل</a><a class="btn btn-primary" href="{{ url('/assets/'.$asset->id.'/edit') }}">تعديل بيانات الأصل</a></div>
