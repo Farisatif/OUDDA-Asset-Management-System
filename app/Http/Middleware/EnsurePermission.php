@@ -8,11 +8,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsurePermission
 {
-    public function handle(Request $request, Closure $next, string $permission): Response
+    public function handle(Request $request, Closure $next, string $permissions): Response
     {
         $user = $request->user();
+        abort_unless($user, 403);
 
-        abort_unless($user && $user->hasPermission($permission), 403, 'ليس لديك الإذن لتنفيذ هذه العملية.');
+        foreach (explode('&', $permissions) as $permission) {
+            abort_unless($user->hasPermission(trim($permission)), 403, 'ليس لديك الإذن لتنفيذ هذه العملية.');
+        }
 
         return $next($request);
     }
