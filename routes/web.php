@@ -25,6 +25,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::get('/forgot-password', [\\App\\Http\\Controllers\\Auth\\PasswordResetLinkController::class, 'create'])
+        ->name('password.request');
+    Route::post('/forgot-password', [\\App\\Http\\Controllers\\Auth\\PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [\\App\\Http\\Controllers\\Auth\\NewPasswordController::class, 'create'])
+        ->name('password.reset');
+    Route::post('/reset-password', [\\App\\Http\\Controllers\\Auth\\NewPasswordController::class, 'store'])
+        ->middleware('throttle:5,1')->name('password.updateRecovery');
+
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('login.store');
