@@ -6,6 +6,7 @@ use App\Http\Controllers\AssetHistoryController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssetInventoryController;
 use App\Http\Controllers\AssetInspectionController;
+use App\Http\Controllers\AssetQrController;
 use App\Http\Controllers\BorrowingController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -124,6 +125,17 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::delete('/locations/{location}', [LocationController::class, 'destroy'])
         ->middleware('permission:LOCATION_DELETE')->name('locations.destroy');
 
+    Route::get('/qr', [AssetQrController::class, 'index'])
+        ->middleware('permission:QR_VIEW')->name('qr.index');
+    Route::post('/qr/{asset}/generate', [AssetQrController::class, 'generate'])
+        ->middleware('permission:QR_GENERATE')->name('qr.generate');
+    Route::post('/qr/{asset}/regenerate', [AssetQrController::class, 'regenerate'])
+        ->middleware('permission:QR_REGENERATE')->name('qr.regenerate');
+    Route::post('/qr/{asset}/revoke', [AssetQrController::class, 'revoke'])
+        ->middleware('permission:QR_REVOKE')->name('qr.revoke');
+    Route::get('/qr/scan/{token}', [AssetQrController::class, 'scan'])
+        ->middleware('permission:QR_SCAN')->name('qr.scan');
+
     Route::get('/inspections', [AssetInspectionController::class, 'index'])
         ->middleware('permission:INSPECTION_VIEW')->name('inspections.index');
     Route::get('/inspections/create', [AssetInspectionController::class, 'create'])
@@ -219,7 +231,6 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
     // Additional SRS modules remain protected while their full workflows are completed.
     $pendingModules = [
-        'qr' => ['إدارة رموز QR', 'QR_VIEW'],
     ];
 
     foreach ($pendingModules as $uri => [$label, $permission]) {
