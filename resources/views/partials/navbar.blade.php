@@ -10,7 +10,7 @@
             </form>
         @endif
         @if(auth()->user()->hasPermission('NOTIFICATION_VIEW'))
-            @php($unreadNotifications = \\App\\Models\\SystemNotification::where('user_id', auth()->id())->whereNull('read_at')->count())
+            @php($unreadNotifications = \App\Models\SystemNotification::where('user_id', auth()->id())->whereNull('read_at')->count())
             <a class="icon-btn" href="{{ route('notifications.index') }}" aria-label="الإشعارات" style="position:relative">
                 ♧
                 @if($unreadNotifications > 0)<span style="position:absolute;top:0;left:0;background:#bd4d54;color:white;border-radius:10px;font-size:9px;min-width:15px;padding:1px 4px">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>@endif
