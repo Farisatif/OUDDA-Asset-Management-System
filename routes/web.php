@@ -5,6 +5,7 @@ use App\Http\Controllers\AssetController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\UserController;
 use App\Models\Asset;
 use App\Models\BorrowingRecord;
 use App\Models\BorrowingRequest;
@@ -117,7 +118,6 @@ Route::middleware('auth')->group(function () {
         'borrowings/create' => ['إنشاء طلب استعارة', 'BORROWING_CREATE'],
         'maintenance' => ['الصيانة والأعطال', 'MAINTENANCE_VIEW'],
         'maintenance/create' => ['تسجيل بلاغ صيانة', 'MAINTENANCE_CREATE'],
-        'users' => ['إدارة المستخدمين', 'ACCOUNT_VIEW'],
         'reports' => ['التقارير والإحصائيات', 'REPORTASSETVIEW'],
         'inventories' => ['الجرد والتحقق', 'ASSET_VIEW'],
         'qr' => ['إدارة رموز QR', 'QR_VIEW'],
