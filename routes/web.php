@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetHistoryController;
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AssetInventoryController;
 use App\Http\Controllers\AssetInspectionController;
 use App\Http\Controllers\BorrowingController;
@@ -9,8 +11,11 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\SystemSettingsController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\ReportController;
 use App\Models\Asset;
 use App\Models\BorrowingRecord;
 use App\Models\BorrowingRequest;
@@ -180,14 +185,30 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::put('/roles/{role}', [RoleController::class, 'update'])
         ->middleware('permission:ROLE_UPDATE')->name('roles.update');
 
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->middleware('permission:NOTIFICATION_VIEW')->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->middleware('permission:NOTIFICATION_VIEW')->name('notifications.readAll');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->middleware('permission:NOTIFICATION_VIEW')->name('notifications.read');
+
+    Route::get('/history', [AssetHistoryController::class, 'index'])
+        ->middleware('permission:HISTORY_VIEW')->name('history.index');
+    Route::get('/audit', [AuditController::class, 'index'])
+        ->middleware('permission:AUDITLOGVIEW')->name('audit.index');
+    Route::get('/reports', [ReportController::class, 'index'])
+        ->middleware('permission:REPORTASSETVIEW')->name('reports.index');
+
+    Route::get('/settings', [SystemSettingsController::class, 'index'])
+        ->middleware('permission:SYSTEMSETTINGSVIEW')->name('settings.index');
+    Route::post('/settings', [SystemSettingsController::class, 'store'])
+        ->middleware('permission:SYSTEMSETTINGSUPDATE')->name('settings.store');
+    Route::put('/settings/{setting}', [SystemSettingsController::class, 'update'])
+        ->middleware('permission:SYSTEMSETTINGSUPDATE')->name('settings.update');
+
     // Additional SRS modules remain protected while their full workflows are completed.
     $pendingModules = [
-        'reports' => ['التقارير والإحصائيات', 'REPORTASSETVIEW'],
         'qr' => ['إدارة رموز QR', 'QR_VIEW'],
-        'history' => ['سجل دورة حياة الأصول', 'HISTORY_VIEW'],
-        'notifications' => ['الإشعارات والتنبيهات', 'NOTIFICATION_VIEW'],
-        'audit' => ['سجل الأنشطة والتدقيق', 'AUDITLOGVIEW'],
-        'settings' => ['إعدادات النظام', 'SYSTEMSETTINGSVIEW'],
     ];
 
     foreach ($pendingModules as $uri => [$label, $permission]) {
