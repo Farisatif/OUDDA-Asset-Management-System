@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\LocationController;
 use App\Models\Asset;
 use App\Models\BorrowingRecord;
 use App\Models\BorrowingRequest;
@@ -39,34 +41,38 @@ Route::get('/dashboard', function () {
         'openMaintenance',
         'recentActivities'
     ));
-});
+})->name('dashboard');
 
-Route::get('/assets', [AssetController::class, 'index']);
-Route::get('/assets/create', [AssetController::class, 'create']);
-Route::post('/assets', [AssetController::class, 'store']);
-Route::get('/assets/{asset}/edit', [AssetController::class, 'edit']);
-Route::put('/assets/{asset}', [AssetController::class, 'update']);
-Route::delete('/assets/{asset}', [AssetController::class, 'destroy']);
-Route::get('/assets/{asset}', [AssetController::class, 'show']);
+Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
+Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
+Route::post('/assets', [AssetController::class, 'store'])->name('assets.store');
+Route::get('/assets/{asset}/edit', [AssetController::class, 'edit'])->name('assets.edit');
+Route::put('/assets/{asset}', [AssetController::class, 'update'])->name('assets.update');
+Route::delete('/assets/{asset}', [AssetController::class, 'destroy'])->name('assets.destroy');
+Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
 
-// Existing module entry points are retained until their workflows are connected.
+Route::get('/categories', [AssetCategoryController::class, 'index'])->name('categories.index');
+Route::get('/categories/create', [AssetCategoryController::class, 'create'])->name('categories.create');
+Route::post('/categories', [AssetCategoryController::class, 'store'])->name('categories.store');
+Route::get('/categories/{category}/edit', [AssetCategoryController::class, 'edit'])->name('categories.edit');
+Route::put('/categories/{category}', [AssetCategoryController::class, 'update'])->name('categories.update');
+Route::delete('/categories/{category}', [AssetCategoryController::class, 'destroy'])->name('categories.destroy');
+
+Route::get('/locations', [LocationController::class, 'index'])->name('locations.index');
+Route::get('/locations/create', [LocationController::class, 'create'])->name('locations.create');
+Route::post('/locations', [LocationController::class, 'store'])->name('locations.store');
+Route::get('/locations/{location}/edit', [LocationController::class, 'edit'])->name('locations.edit');
+Route::put('/locations/{location}', [LocationController::class, 'update'])->name('locations.update');
+Route::delete('/locations/{location}', [LocationController::class, 'destroy'])->name('locations.destroy');
+
+// Other SRS modules are kept visible while their complete workflows are implemented.
 foreach ([
-    'locations' => 'إدارة المواقع والمستودعات',
-    'locations/create' => 'إضافة موقع',
     'borrowings' => 'الاستعارة والإرجاع',
     'borrowings/create' => 'إنشاء طلب استعارة',
     'maintenance' => 'الصيانة والأعطال',
     'maintenance/create' => 'تسجيل بلاغ صيانة',
     'users' => 'إدارة المستخدمين',
     'reports' => 'التقارير والإحصائيات',
-] as $uri => $label) {
-    Route::get('/'.$uri, function () use ($label) {
-        return view('modules.pending', compact('label'));
-    });
-}
-
-foreach ([
-    'categories' => 'إدارة التصنيفات',
     'inventories' => 'الجرد والتحقق',
     'qr' => 'إدارة رموز QR',
     'inspections' => 'الفحص والحالة التشغيلية',
