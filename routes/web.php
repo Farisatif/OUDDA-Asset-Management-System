@@ -73,6 +73,8 @@ Route::middleware(['auth', 'account.active'])->group(function () {
         ->middleware('permission:ASSET_UPDATE')->name('assets.edit');
     Route::put('/assets/{asset}', [AssetController::class, 'update'])
         ->middleware('permission:ASSET_UPDATE')->name('assets.update');
+    Route::post('/assets/{asset}/retire', [AssetController::class, 'retire'])
+        ->middleware('permission:ASSET_RETIRE')->name('assets.retire');
     Route::delete('/assets/{asset}', [AssetController::class, 'destroy'])
         ->middleware('permission:ASSET_ARCHIVE')->name('assets.destroy');
     Route::get('/assets/{asset}', [AssetController::class, 'show'])
