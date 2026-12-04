@@ -62,6 +62,12 @@ class UserController extends Controller
 
         abort_unless($canAssignRoles, 403, 'لا تملك صلاحية إسناد الأدوار.');
 
+        if ($data['account_status'] === 'active') {
+            abort_unless($request->user()->hasPermission('ACCOUNT_ACTIVATE'), 403, 'لا تملك صلاحية تفعيل الحسابات.');
+        } else {
+            abort_unless($request->user()->hasPermission('ACCOUNT_DEACTIVATE'), 403, 'لا تملك صلاحية إنشاء حساب بهذه الحالة.');
+        }
+
         DB::transaction(function () use ($data, $request): void {
             $roleIds = $data['roles'];
 
@@ -122,6 +128,14 @@ class UserController extends Controller
         }
 
         $data = $request->validate($rules);
+
+        if ($data['account_status'] !== $user->account_status) {
+            $statusPermission = $data['account_status'] === 'active'
+                ? 'ACCOUNT_ACTIVATE'
+                : 'ACCOUNT_DEACTIVATE';
+            abort_unless($request->user()->hasPermission($statusPermission), 403, 'لا تملك صلاحية تغيير حالة الحساب إلى الحالة المطلوبة.');
+        }
+
         $oldValues = [
             'name' => $user->name,
             'email' => $user->email,
