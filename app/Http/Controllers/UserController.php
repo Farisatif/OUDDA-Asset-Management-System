@@ -129,6 +129,12 @@ class UserController extends Controller
 
         $data = $request->validate($rules);
 
+        if ($user->id === $request->user()->id && $data['account_status'] !== 'active') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'account_status' => 'لا يمكنك تعطيل حسابك الحالي أو إيقافه من الجلسة نفسها.',
+            ]);
+        }
+
         if ($data['account_status'] !== $user->account_status) {
             $statusPermission = $data['account_status'] === 'active'
                 ? 'ACCOUNT_ACTIVATE'
