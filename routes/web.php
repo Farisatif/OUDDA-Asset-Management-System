@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetInventoryController;
 use App\Http\Controllers\BorrowingController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -106,6 +107,21 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::delete('/locations/{location}', [LocationController::class, 'destroy'])
         ->middleware('permission:LOCATION_DELETE')->name('locations.destroy');
 
+    Route::get('/inventories', [AssetInventoryController::class, 'index'])
+        ->middleware('permission:ASSET_VIEW')->name('inventories.index');
+    Route::get('/inventories/create', [AssetInventoryController::class, 'create'])
+        ->middleware('permission:ASSET_CREATE')->name('inventories.create');
+    Route::post('/inventories', [AssetInventoryController::class, 'store'])
+        ->middleware('permission:ASSET_CREATE')->name('inventories.store');
+    Route::get('/inventories/{inventory}', [AssetInventoryController::class, 'show'])
+        ->middleware('permission:ASSET_VIEW')->name('inventories.show');
+    Route::put('/inventories/{inventory}/items/{item}', [AssetInventoryController::class, 'updateItem'])
+        ->middleware('permission:ASSETCHANGESTATUS')->name('inventories.items.update');
+    Route::post('/inventories/{inventory}/discovered', [AssetInventoryController::class, 'addDiscovered'])
+        ->middleware('permission:ASSET_CREATE')->name('inventories.discovered.store');
+    Route::put('/inventories/{inventory}/complete', [AssetInventoryController::class, 'complete'])
+        ->middleware('permission:ASSETCHANGESTATUS')->name('inventories.complete');
+
     Route::get('/maintenance', [MaintenanceController::class, 'index'])
         ->middleware('permission:MAINTENANCE_VIEW')->name('maintenance.index');
     Route::get('/maintenance/create', [MaintenanceController::class, 'create'])
@@ -159,7 +175,6 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     // Additional SRS modules remain protected while their full workflows are completed.
     $pendingModules = [
         'reports' => ['التقارير والإحصائيات', 'REPORTASSETVIEW'],
-        'inventories' => ['الجرد والتحقق', 'ASSET_VIEW'],
         'qr' => ['إدارة رموز QR', 'QR_VIEW'],
         'inspections' => ['الفحص والحالة التشغيلية', 'INSPECTION_VIEW'],
         'history' => ['سجل دورة حياة الأصول', 'HISTORY_VIEW'],
