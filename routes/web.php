@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\RoleController;
 use App\Models\Asset;
 use App\Models\BorrowingRecord;
 use App\Models\BorrowingRequest;
@@ -112,6 +113,17 @@ Route::middleware('auth')->group(function () {
     Route::put('/users/{user}', [UserController::class, 'update'])
         ->middleware('permission:ACCOUNT_UPDATE')->name('users.update');
 
+    Route::get('/roles', [RoleController::class, 'index'])
+        ->middleware('permission:ROLE_VIEW')->name('roles.index');
+    Route::get('/roles/create', [RoleController::class, 'create'])
+        ->middleware('permission:ROLE_CREATE&PERMISSION_ASSIGN')->name('roles.create');
+    Route::post('/roles', [RoleController::class, 'store'])
+        ->middleware('permission:ROLE_CREATE&PERMISSION_ASSIGN')->name('roles.store');
+    Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])
+        ->middleware('permission:ROLE_UPDATE')->name('roles.edit');
+    Route::put('/roles/{role}', [RoleController::class, 'update'])
+        ->middleware('permission:ROLE_UPDATE')->name('roles.update');
+
     // Additional SRS modules remain protected while their full workflows are completed.
     $pendingModules = [
         'borrowings' => ['الاستعارة والإرجاع', 'BORROWING_VIEW'],
@@ -123,7 +135,6 @@ Route::middleware('auth')->group(function () {
         'qr' => ['إدارة رموز QR', 'QR_VIEW'],
         'inspections' => ['الفحص والحالة التشغيلية', 'INSPECTION_VIEW'],
         'history' => ['سجل دورة حياة الأصول', 'HISTORY_VIEW'],
-        'roles' => ['الأدوار والصلاحيات', 'ROLE_VIEW'],
         'notifications' => ['الإشعارات والتنبيهات', 'NOTIFICATION_VIEW'],
         'audit' => ['سجل الأنشطة والتدقيق', 'AUDITLOGVIEW'],
         'settings' => ['إعدادات النظام', 'SYSTEMSETTINGSVIEW'],
