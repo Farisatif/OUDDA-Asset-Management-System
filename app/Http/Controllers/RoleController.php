@@ -44,11 +44,8 @@ class RoleController extends Controller
                 'description' => $data['description'] ?? null,
             ]);
 
-            $permissionIds = $oldValues['permission_ids'];
-            if ($canAssignPermissions) {
-                $permissionIds = $data['permissions'] ?? [];
-                $role->permissions()->sync($permissionIds);
-            }
+            $permissionIds = $data['permissions'] ?? [];
+            $role->permissions()->sync($permissionIds);
 
             ActivityLog::create([
                 'user_id' => $request->user()->id,
@@ -106,8 +103,11 @@ class RoleController extends Controller
                 'description' => $data['description'] ?? null,
             ]);
 
-            $permissionIds = $data['permissions'] ?? [];
-            $role->permissions()->sync($permissionIds);
+            $permissionIds = $oldValues['permission_ids'];
+            if ($canAssignPermissions) {
+                $permissionIds = $data['permissions'] ?? [];
+                $role->permissions()->sync($permissionIds);
+            }
 
             ActivityLog::create([
                 'user_id' => $request->user()->id,
