@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\Asset;
-use App\\Models\\AssetCategory;
-use App\\Models\\Location;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Validation\\Rule;
+use App\Models\Asset;
+use App\Models\AssetCategory;
+use App\Models\Location;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class AssetController extends Controller
 {
