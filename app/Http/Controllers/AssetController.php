@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AssetController extends Controller
 {
@@ -267,7 +268,7 @@ class AssetController extends Controller
             if (in_array($locked->status, ['borrowed', 'maintenance'], true)
                 || $locked->borrowingRecords()->whereIn('status', ['active', 'overdue'])->exists()
                 || $locked->maintenanceRequests()->whereIn('status', ['open', 'assigned', 'in_progress'])->exists()) {
-                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'retirement_reason' => 'لا يمكن إخراج أصل مستعار أو قيد الصيانة. أغلق العملية التشغيلية أولاً.',
                 ]);
             }
