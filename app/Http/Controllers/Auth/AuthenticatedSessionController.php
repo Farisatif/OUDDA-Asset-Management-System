@@ -84,7 +84,11 @@ class AuthenticatedSessionController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->intended(route('dashboard'));
+        $defaultDestination = $user->hasPermission('REPORTDASHBOARDVIEW')
+            ? route('dashboard')
+            : ($user->hasPermission('BORROWING_VIEW') ? route('borrowings.index') : route('dashboard'));
+
+        return redirect()->intended($defaultDestination);
     }
 
     public function destroy(Request $request)
