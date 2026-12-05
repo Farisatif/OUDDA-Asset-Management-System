@@ -84,11 +84,42 @@ class AuthenticatedSessionController extends Controller
             'created_at' => now(),
         ]);
 
-        $defaultDestination = $user->hasPermission('REPORTDASHBOARDVIEW')
-            ? route('dashboard')
-            : ($user->hasPermission('BORROWING_VIEW') ? route('borrowings.index') : route('dashboard'));
+        // Never trust a previously intended URL here: it may point to a page
+        // the authenticated user is not authorized to access (for example /dashboard).
+        return redirect()->to($this->defaultDestinationFor($user));
+    }
 
-        return redirect()->intended($defaultDestination);
+    /**
+     * Choose a landing page the signed-in user is actually allowed to view.
+     */
+    private function defaultDestinationFor(User $user): string
+    {
+        $destinations = [
+            'REPORTDASHBOARDVIEW' => 'dashboard',
+            'BORROWING_VIEW' => 'borrowings.index',
+            'ASSET_VIEW' => 'assets.index',
+            'CATEGORY_VIEW' => 'categories.index',
+            'LOCATION_VIEW' => 'locations.index',
+            'QR_VIEW' => 'qr.index',
+            'INSPECTION_VIEW' => 'inspections.index',
+            'MAINTENANCE_VIEW' => 'maintenance.index',
+            'ACCOUNT_VIEW' => 'users.index',
+            'ROLE_VIEW' => 'roles.index',
+            'NOTIFICATION_VIEW' => 'notifications.index',
+            'HISTORY_VIEW' => 'history.index',
+            'AUDITLOGVIEW' => 'audit.index',
+            'REPORTASSETVIEW' => 'reports.index',
+            'SYSTEMSETTINGSVIEW' => 'settings.index',
+        ];
+
+        foreach ($destinations as $permission => $routeName) {
+            if ($user->hasPermission($permission)) {
+                return route($routeName);
+            }
+        }
+
+        // Every active authenticated user can access the password page.
+        return route('password.edit');
     }
 
     public function destroy(Request $request)
