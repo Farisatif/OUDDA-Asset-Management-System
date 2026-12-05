@@ -67,6 +67,15 @@ class AccessControlSeeder extends Seeder
                 ->all();
 
             $admin->permissions()->syncWithoutDetaching($permissionIds);
+
+            // Approvers can review borrowing requests without receiving administrator access.
+            $approver = Role::query()->where('name', 'مسؤول الاعتماد')->firstOrFail();
+            $approverPermissionIds = Permission::query()
+                ->whereIn('name', ['BORROWING_VIEW', 'BORROWING_APPROVE', 'BORROWING_REJECT'])
+                ->pluck('id')
+                ->all();
+
+            $approver->permissions()->syncWithoutDetaching($approverPermissionIds);
         });
     }
 }
