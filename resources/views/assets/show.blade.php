@@ -8,10 +8,45 @@
     $statusMap = ['available'=>['متاح','success'],'borrowed'=>['مستعار','warning'],'maintenance'=>['تحت الصيانة','info'],'damaged'=>['تالف','danger'],'retired'=>['خارج الخدمة','muted']];
     $status = $statusMap[$asset->status] ?? [$asset->status,'muted'];
 @endphp
+@if(session('success'))
+    <div class="card" style="border-right:4px solid #168b83;margin-bottom:14px;color:#176b5e">{{ session('success') }}</div>
+@endif
+@if(session('error'))
+    <div class="card" style="border-right:4px solid #bd4d54;margin-bottom:14px;color:#a33c44">{{ session('error') }}</div>
+@endif
 <div class="page-heading">
     <div><div class="eyebrow">ملف الأصل الرقمي</div><h1 class="page-title">{{ $asset->name }}</h1><p class="page-subtitle">{{ $asset->asset_tag }} · {{ $asset->serial_number ?: 'لا يوجد رقم تسلسلي' }}</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline" href="{{ url('/assets') }}">العودة للسجل</a><a class="btn btn-primary" href="{{ url('/assets/'.$asset->id.'/edit') }}">تعديل بيانات الأصل</a></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-outline" href="{{ route('assets.index') }}">العودة للسجل</a>
+        @if(auth()->user()->hasPermission('ASSET_UPDATE') && $asset->status !== 'retired')
+            <a class="btn btn-primary" href="{{ route('assets.edit', $asset) }}">تعديل بيانات الأصل</a>
+        @endif
+    </div>
 </div>
+
+
+@if($asset->status === 'retired')
+    <section class="card" style="margin-bottom:18px;border-right:4px solid #8c98a8">
+        <h2 class="panel-title">بيانات إخراج الأصل من الخدمة</h2>
+        <div class="form-grid" style="margin-top:13px">
+            <div><div class="form-hint">سبب الإخراج</div><p style="margin:4px 0">{{ $asset->retirement_reason ?: 'غير مسجل' }}</p></div>
+            <div><div class="form-hint">تاريخ الإخراج</div><p style="margin:4px 0">{{ $asset->retired_at?->format('Y-m-d H:i') ?? '—' }}</p></div>
+            <div><div class="form-hint">المسؤول</div><p style="margin:4px 0">{{ $asset->retiredBy?->name ?? '—' }}</p></div>
+        </div>
+    </section>
+@elseif(auth()->user()->hasPermission('ASSET_RETIRE'))
+    <section class="card" style="margin-bottom:18px">
+        <h2 class="panel-title">إخراج الأصل من الخدمة</h2>
+        <p class="panel-note">إجراء نهائي مستقل يتطلب تسجيل السبب والمسؤول والتاريخ. لا يمكن تنفيذه إذا كان الأصل مستعاراً أو قيد الصيانة.</p>
+        <form method="POST" action="{{ route('assets.retire', $asset) }}" style="margin-top:13px;display:grid;gap:10px;max-width:760px" onsubmit="return confirm('تأكيد إخراج هذا الأصل من الخدمة؟ لا يمكن التراجع عن هذا الإجراء من نموذج التعديل العادي.');">
+            @csrf
+            <label for="retirement_reason">سبب إخراج الأصل من الخدمة <span style="color:#bd4d54">*</span></label>
+            <textarea class="form-control" id="retirement_reason" name="retirement_reason" rows="3" required minlength="5" maxlength="5000" placeholder="اكتب السبب المعتمد لإخراج الأصل من الخدمة"></textarea>
+            @error('retirement_reason')<small style="color:#bd4d54">{{ $message }}</small>@enderror
+            <div><button class="btn btn-danger" type="submit">تأكيد إخراج الأصل</button></div>
+        </form>
+    </section>
+@endif
 
 <div class="dashboard-grid">
     <section class="card">

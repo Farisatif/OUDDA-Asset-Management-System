@@ -1,83 +1,56 @@
-
 @extends('layouts.app')
 
-@section('title', 'إضافة موقع | OUDDA')
+@section('title', 'إضافة موقع | عُدّة')
+@section('page-label', 'إضافة موقع')
 
 @section('content')
-
-<h1 class="page-title">إضافة موقع جديد</h1>
-
-<p style="color:#748198; margin-bottom:25px;">
-    تسجيل موقع أو مخزن جديد لحفظ الأصول والمعدات.
-</p>
-
-<div class="card" style="max-width:800px;">
-
-    <form>
-
-        <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:20px;">
-
-            <div>
-                <label>اسم الموقع</label>
-                <input type="text" placeholder="مثال: مختبر الحاسوب"
-                style="width:100%; padding:12px; margin-top:8px; border:1px solid #ddd; border-radius:7px;">
-            </div>
-
-            <div>
-                <label>رقم الموقع</label>
-                <input type="text" placeholder="مثال: LOC-004"
-                style="width:100%; padding:12px; margin-top:8px; border:1px solid #ddd; border-radius:7px;">
-            </div>
-
-            <div>
-                <label>نوع الموقع</label>
-                <select style="width:100%; padding:12px; margin-top:8px; border:1px solid #ddd; border-radius:7px;">
-                    <option>اختر نوع الموقع</option>
-                    <option>مختبر</option>
-                    <option>مكتب</option>
-                    <option>مخزن</option>
-                    <option>قاعة</option>
-                    <option>أخرى</option>
-                </select>
-            </div>
-
-            <div>
-                <label>المبنى</label>
-                <input type="text" placeholder="اسم المبنى"
-                style="width:100%; padding:12px; margin-top:8px; border:1px solid #ddd; border-radius:7px;">
-            </div>
-
-            <div>
-                <label>الحالة</label>
-                <select style="width:100%; padding:12px; margin-top:8px; border:1px solid #ddd; border-radius:7px;">
-                    <option>نشط</option>
-                    <option>غير نشط</option>
-                </select>
-            </div>
-
-            <div style="grid-column:1/-1;">
-                <label>الوصف</label>
-                <textarea rows="4" placeholder="اكتب وصف الموقع..."
-                style="width:100%; padding:12px; margin-top:8px; border:1px solid #ddd; border-radius:7px;"></textarea>
-            </div>
-
-        </div>
-
-        <div style="margin-top:25px; display:flex; gap:10px;">
-
-            <button type="button" class="btn">
-                حفظ الموقع
-            </button>
-
-            <a href="{{ url('/locations') }}"
-            style="padding:10px 18px; background:#e5e7eb; border-radius:7px;">
-                إلغاء
-            </a>
-
-        </div>
-
-    </form>
-
+<div class="page-heading">
+    <div><div class="eyebrow">إدارة المواقع</div><h1 class="page-title">إضافة موقع جديد</h1><p class="page-subtitle">أدخل بيانات الموقع أو المستودع الذي تحفظ فيه الأصول.</p></div>
+    <a class="btn btn-outline" href="{{ route('locations.index') }}">العودة للمواقع</a>
 </div>
 
+<section class="card" style="max-width:900px">
+    <form method="POST" action="{{ route('locations.store') }}">
+        @csrf
+        <div class="form-grid">
+            <div>
+                <label for="name">اسم الموقع <span style="color:#bd4d54">*</span></label>
+                <input class="form-control" id="name" name="name" value="{{ old('name') }}" maxlength="255" required placeholder="اسم الموقع أو المستودع">
+                @error('name')<small style="color:#bd4d54">{{ $message }}</small>@enderror
+            </div>
+            <div>
+                <label for="building">المبنى أو الفرع</label>
+                <input class="form-control" id="building" name="building" value="{{ old('building') }}" maxlength="255">
+                @error('building')<small style="color:#bd4d54">{{ $message }}</small>@enderror
+            </div>
+            <div>
+                <label for="floor">الطابق</label>
+                <input class="form-control" id="floor" name="floor" value="{{ old('floor') }}" maxlength="100">
+                @error('floor')<small style="color:#bd4d54">{{ $message }}</small>@enderror
+            </div>
+            <div>
+                <label for="room">رقم الغرفة أو المنطقة</label>
+                <input class="form-control" id="room" name="room" value="{{ old('room') }}" maxlength="100">
+                @error('room')<small style="color:#bd4d54">{{ $message }}</small>@enderror
+            </div>
+            <div>
+                <label for="status">حالة الموقع</label>
+                <select class="form-control" id="status" name="status" required>
+                    <option value="active" @selected(old('status','active') === 'active')>نشط</option>
+                    <option value="inactive" @selected(old('status') === 'inactive')>غير نشط</option>
+                </select>
+                @error('status')<small style="color:#bd4d54">{{ $message }}</small>@enderror
+            </div>
+            <div style="grid-column:1/-1">
+                <label for="description">وصف الموقع</label>
+                <textarea class="form-control" id="description" name="description" rows="4">{{ old('description') }}</textarea>
+                @error('description')<small style="color:#bd4d54">{{ $message }}</small>@enderror
+            </div>
+        </div>
+        <div style="display:flex;gap:9px;margin-top:22px;flex-wrap:wrap">
+            <button class="btn btn-primary" type="submit">حفظ الموقع</button>
+            <a class="btn btn-outline" href="{{ route('locations.index') }}">إلغاء</a>
+        </div>
+    </form>
+</section>
 @endsection

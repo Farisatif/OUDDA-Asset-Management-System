@@ -32,6 +32,9 @@ class Asset extends Model
         'status',
         'condition_status',
         'qr_code',
+        'retirement_reason',
+        'retired_at',
+        'retired_by',
     ];
 
     protected function casts(): array
@@ -39,6 +42,7 @@ class Asset extends Model
         return [
             'purchase_date' => 'date',
             'purchase_cost' => 'decimal:2',
+            'retired_at' => 'datetime',
         ];
     }
 
@@ -55,6 +59,11 @@ class Asset extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function retiredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'retired_by');
     }
 
     public function attachments(): MorphMany

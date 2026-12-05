@@ -22,6 +22,7 @@ class MaintenanceRequest extends Model
         'priority',
         'status',
         'reported_at',
+        'started_at',
         'completed_at',
         'notes',
     ];
@@ -30,6 +31,7 @@ class MaintenanceRequest extends Model
     {
         return [
             'reported_at' => 'datetime',
+            'started_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
     }
